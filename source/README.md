@@ -59,8 +59,10 @@ All content lives in `src/content/maritime.ts`. The types mirror the admin field
 ### Where the art comes from
 
 - **Hero** is fully procedural, using the same camera as the Figma hero (horizon 180, focal 800, eye height 30, ship at X −15 / Z 150, heading 24° in the 1440 × 900 frame). It re-lays itself out for any width.
-- **Why Us**: the solid parts (tower, discs, quote card, blurs) are 2× WebP exports from Figma in `public/images/why-us/`, with the dot layers removed. The dots are generated at runtime with the exact generators and seeds used to build the Figma art, so they land on the artwork.
-  To update an illustration: change it in Figma, hide its `… — particles` / `Particles (hero)` layers, export the frame at 2× as PNG, convert to WebP, replace the file.
+- **Why Us**: the soft parts (tower, discs, form cards, blurs) are 2× WebP exports from Figma in `public/images/why-us/`, with the dot layers removed. The lighthouse dots and ambient dots are generated at runtime with the exact generators and seeds used to build the Figma art, so they land on the artwork.
+  The Full suite rims and Fair dealing form bars are traced from the original exports in `assets-src/` by `scripts/why_us_particles.py`, which also removes those shapes from the WebP base images and writes the dots to `src/particles/scenes/whyUsArt.ts` (generated, don't edit).
+  To update an illustration: change it in Figma, hide its `… — particles` / `Particles (hero)` layers, export the frame at 2× as PNG into `assets-src/` (`why-<name>@2x.png`), then for Full suite / Fair dealing run `python3 scripts/why_us_particles.py` (needs numpy, scipy, pillow, opencv-python); for Reliability convert to WebP and replace the file.
+- **Why Us autoplay** starts once ~80% of the section is on screen and pauses when it scrolls away, on hover or on focus. Below 1024px each item's illustration sits inside its own row.
 
 ## To confirm before launch
 

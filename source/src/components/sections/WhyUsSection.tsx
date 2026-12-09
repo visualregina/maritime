@@ -4,21 +4,64 @@ import { asset, cn } from "@/lib/utils";
 import { ParticleCanvas } from "@/particles/ParticleCanvas";
 import { buildWhyUs } from "@/particles/scenes/whyUs";
 
+const DESKTOP = "(min-width: 1024px)"; // Tailwind lg
+
+function useMedia(query: string) {
+  const [on, setOn] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
+  useEffect(() => {
+    const m = window.matchMedia(query);
+    const sync = () => setOn(m.matches);
+    sync();
+    m.addEventListener("change", sync);
+    return () => m.removeEventListener("change", sync);
+  }, [query]);
+  return on;
+}
+
+/**
+ * True once ~80% of the element is on screen. For an element taller than the screen,
+ * "80%" means 80% of the screen is filled by it.
+ */
+function useMostlyInView(ref: React.RefObject<HTMLElement | null>, share = 0.8) {
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        const viewH = e.rootBounds?.height ?? window.innerHeight;
+        const need = Math.min(e.boundingClientRect.height, viewH) * share;
+        setInView(e.isIntersecting && e.intersectionRect.height >= need - 1);
+      },
+      { threshold: Array.from({ length: 41 }, (_, i) => i / 40) },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ref, share]);
+  return inView;
+}
+
 /**
  * Why Us switcher (Mercury "Get started fast" pattern):
- * auto-advances every 6s, pauses on hover/focus, click or arrow keys to switch,
- * images crossfade (~400ms). Each illustration's dots move away from the pointer.
+ * auto-advances every 6s once ~80% of the section is on screen, pauses on hover/focus or when
+ * scrolled away, click or arrow keys to switch, images crossfade (~400ms).
+ * Desktop: one illustration panel beside the list. Mobile: each item's illustration sits inside it.
+ * Each illustration's dots move away from the pointer.
  */
 export function WhyUsSection() {
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
   const [progress, setProgress] = useState(0);
+  const sectionRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const desktop = useMedia(DESKTOP);
+  const inView = useMostlyInView(sectionRef);
   const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const running = inView && !paused && !reduced;
 
-  // progress + auto-advance
+  // progress + auto-advance (only while running; progress is kept when it stops)
   useEffect(() => {
-    if (paused || reduced) return;
+    if (!running) return;
     let raf = 0;
     const start = performance.now() - progress * whyUs.intervalMs;
     const tick = (t: number) => {
@@ -34,7 +77,7 @@ export function WhyUsSection() {
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, paused, reduced]);
+  }, [active, running]);
 
   const select = (i: number) => { setActive(i); setProgress(0); };
   const onKey = (e: React.KeyboardEvent) => {
@@ -45,6 +88,7 @@ export function WhyUsSection() {
   return (
     <section id="why-us" className="bg-background">
       <div
+        ref={sectionRef}
         className="wrap page-x grid gap-10 py-16 lg:grid-cols-[520px_minmax(0,600px)] lg:justify-between lg:py-[120px]"
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
@@ -83,11 +127,14 @@ export function WhyUsSection() {
                       aria-labelledby={`why-tab-${i}`}
                       className={cn("grid transition-[grid-template-rows,opacity] duration-400 ease-out", on ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")}
                     >
-                      <ul className="flex flex-col gap-2 overflow-hidden pl-5">
-                        {it.points.map((p) => (
-                          <li key={p} className="text-[16px] leading-6 text-muted-foreground last:pb-6">{p}</li>
-                        ))}
-                      </ul>
+                      <div className="overflow-hidden">
+                        <ul className="flex flex-col gap-2 pb-6 pl-5">
+                          {it.points.map((p) => (
+                            <li key={p} className="text-[16px] leading-6 text-muted-foreground">{p}</li>
+                          ))}
+                        </ul>
+                        {!desktop && <InlineIllustration scene={it.scene} image={asset(it.image)} alt={it.imageAlt} />}
+                      </div>
                     </div>
                   </div>
                 );
@@ -96,22 +143,44 @@ export function WhyUsSection() {
           </div>
         </div>
 
-        <div ref={panelRef} className="relative aspect-[600/640] w-full overflow-hidden rounded-2xl">
-          {whyUs.items.map((it, i) => (
-            <WhyPanel key={it.title} scene={it.scene} image={asset(it.image)} alt={it.imageAlt} active={i === active} targetRef={panelRef} />
-          ))}
-        </div>
+        {desktop && (
+          <div ref={panelRef} className="relative aspect-[600/640] w-full overflow-hidden rounded-2xl">
+            {whyUs.items.map((it, i) => (
+              <WhyPanel key={it.title} scene={it.scene} image={asset(it.image)} alt={it.imageAlt} active={i === active} targetRef={panelRef} />
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
 }
 
-function WhyPanel({ scene, image, alt, active, targetRef }: { scene: "reliability" | "full-suite" | "fair-dealing"; image: string; alt: string; active: boolean; targetRef: React.RefObject<HTMLDivElement | null> }) {
+type SceneName = "reliability" | "full-suite" | "fair-dealing";
+
+function WhyPanel({ scene, image, alt, active, targetRef }: { scene: SceneName; image: string; alt: string; active: boolean; targetRef: React.RefObject<HTMLDivElement | null> }) {
   const build = useCallback((w: number, h: number) => buildWhyUs(scene, w, h), [scene]);
   return (
     <div className={cn("absolute inset-0 transition-opacity duration-[400ms] ease-out", active ? "opacity-100" : "pointer-events-none opacity-0")} aria-hidden={!active}>
       <img src={image} alt={alt} className="absolute inset-0 h-full w-full object-contain" draggable={false} />
       <ParticleCanvas build={build} targetRef={targetRef} className="absolute inset-0 h-full w-full" />
+    </div>
+  );
+}
+
+/**
+ * Mobile: the item's own illustration, inside its row, under the last point.
+ * The top 40 of the art's 640 design px is empty sky, so it's trimmed (same for all three,
+ * so switching items never changes the section's height).
+ */
+function InlineIllustration({ scene, image, alt }: { scene: SceneName; image: string; alt: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const build = useCallback((w: number, h: number) => buildWhyUs(scene, w, h), [scene]);
+  return (
+    <div ref={ref} className="mb-6 aspect-[600/600] w-full max-w-[600px] overflow-hidden">
+      <div className="relative mt-[-6.667%] aspect-[600/640] w-full">
+        <img src={image} alt={alt} className="absolute inset-0 h-full w-full object-contain" draggable={false} />
+        <ParticleCanvas build={build} targetRef={ref} className="absolute inset-0 h-full w-full" />
+      </div>
     </div>
   );
 }

@@ -1,10 +1,12 @@
 /**
- * Why Us panels: the solid artwork is a static image; these builders add the interactive dots on top.
+ * Why Us panels: the soft artwork is a static image; these builders add the interactive dots on top
+ * (lighthouse body, Full suite rims, Fair dealing form bars, plus ambient dots).
  * Generators, cameras and seeds are the exact ones used to build the Figma artwork (600 × 640 frame),
  * so every dot lands where it was designed.
  */
 import type { Dot, Scene } from "../engine";
 import { camera, prng, type Pt } from "../geometry";
+import { ART_DOTS, ART_LEVELS } from "./whyUsArt";
 
 export type WhyScene = "reliability" | "full-suite" | "fair-dealing";
 const DW = 600, DH = 640;
@@ -114,6 +116,21 @@ function lighthouseParticles(): Raw[] {
   return out;
 }
 
+/**
+ * Full suite rims and Fair dealing form bars: traced from the original art by
+ * scripts/why_us_particles.py (which also removes those shapes from the base images).
+ */
+function artDots(scene: "full-suite" | "fair-dealing"): Raw[] {
+  const bin = atob(ART_DOTS[scene]);
+  const out: Raw[] = [];
+  for (let i = 0; i + 5 < bin.length; i += 6) {
+    const u16 = (j: number) => bin.charCodeAt(i + j) | (bin.charCodeAt(i + j + 1) << 8);
+    const p = u16(4);
+    out.push({ x: u16(0) / 20, y: u16(2) / 20, s: (p & 255) / 100, a: ART_LEVELS[p >> 8] });
+  }
+  return out;
+}
+
 let cache: Partial<Record<WhyScene, Raw[]>> = {};
 function raw(scene: WhyScene): Raw[] {
   if (cache[scene]) return cache[scene]!;
@@ -123,9 +140,9 @@ function raw(scene: WhyScene): Raw[] {
     const lamp = P(-14, 54.8, 110);
     r = [...lighthouseParticles(), ...ambient(23, [300, 390, 700, 14], { near: 0.42, floor: [45, 200], floorN: 36, zSize: 110, skyN: 20, skyH: 330, skyA: 0.18, beam: { lamp, ang: -0.14, half: 0.12 } })];
   } else if (scene === "full-suite") {
-    r = ambient(41, [300, 300, 640, 13], { near: 0.45, floor: [30, 190], floorN: 40, zSize: 80, skyN: 26, skyH: 250, skyA: 0.2 });
+    r = [...artDots("full-suite"), ...ambient(41, [300, 300, 640, 13], { near: 0.45, floor: [30, 190], floorN: 40, zSize: 80, skyN: 26, skyH: 250, skyA: 0.2 })];
   } else {
-    r = ambient(77, [300, 300, 620, 18], { near: 0.45, floor: [34, 190], floorN: 40, zSize: 80, skyN: 24, skyH: 250, skyA: 0.2 });
+    r = [...artDots("fair-dealing"), ...ambient(77, [300, 300, 620, 18], { near: 0.45, floor: [34, 190], floorN: 40, zSize: 80, skyN: 24, skyH: 250, skyA: 0.2 })];
   }
   cache = { ...cache, [scene]: r };
   return r;

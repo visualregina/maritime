@@ -57,14 +57,15 @@ export function DirectorySection({ id, eyebrow, title, description, items, tone 
         <div className="h-px bg-[#0a0a0a]" />
         <ul ref={gridRef} className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5" style={{ marginBottom: TAIL }}>
           {items.map((it) => (
-            <li key={it.headline + it.logoUrl} className="flex min-h-[220px] flex-col justify-between p-6 lg:min-h-[258px]">
-              <div className="flex h-[96px] items-center">
+            <li key={it.headline + it.logoUrl} className="flex min-h-[200px] min-w-0 flex-col items-center justify-between p-4 text-center sm:min-h-[220px] sm:p-6 lg:min-h-[258px]">
+              {/* logo scales down to fit the cell, keeping its proportions */}
+              <div className="flex h-[96px] w-full items-center justify-center">
                 <img
                   src={it.logoUrl}
                   alt={it.headline}
                   loading="lazy"
                   onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
-                  className="max-h-[88px] max-w-[140px] object-contain mix-blend-multiply grayscale"
+                  className="h-auto max-h-[72px] w-auto max-w-full object-contain mix-blend-multiply grayscale sm:max-h-[88px] sm:max-w-[min(140px,100%)]"
                 />
               </div>
               <div className="mt-6">
