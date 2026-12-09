@@ -1,0 +1,83 @@
+@import "tailwindcss" source(none);
+@import "@fontsource-variable/ibm-plex-sans";
+
+/* Only scan the app itself (not build output or node_modules). */
+@source "../";
+@source "../../index.html";
+
+/* Tokens copied from maritimeclinic.sg (shadcn/ui, neutral). Keep these in sync with the live app. */
+:root {
+  --background: oklch(100% 0 0);
+  --foreground: oklch(14.5% 0 0);
+  --card: oklch(100% 0 0);
+  --card-foreground: oklch(14.5% 0 0);
+  --primary: oklch(20.5% 0 0);
+  --primary-foreground: oklch(98.5% 0 0);
+  --secondary: oklch(97% 0 0);
+  --secondary-foreground: oklch(20.5% 0 0);
+  --muted: oklch(97% 0 0);
+  --muted-foreground: oklch(55.6% 0 0);
+  --accent: oklch(97% 0 0);
+  --accent-foreground: oklch(20.5% 0 0);
+  --border: oklch(92.2% 0 0);
+  --input: oklch(92.2% 0 0);
+  --ring: oklch(70.8% 0 0);
+  --radius: 0.625rem;
+}
+
+@theme inline {
+  --font-sans: "IBM Plex Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * { border-color: var(--border); }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  :target { scroll-margin-top: 88px; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+}
+
+@layer utilities {
+  /* Page gutter: 128px on the 1440 design, tapering on smaller screens. */
+  .page-x { padding-inline: clamp(1.25rem, 8.9vw, 8rem); }
+  .wrap { width: 100%; max-width: 1440px; margin-inline: auto; }
+
+  /* Dotted hairlines (1px, 2px dot / 2px gap) — matches the directory grid in Figma. */
+  .dots-h {
+    background-image: linear-gradient(to right, var(--border) 50%, transparent 50%);
+    background-size: 4px 1px;
+    background-repeat: repeat-x;
+  }
+  .dots-v {
+    background-image: linear-gradient(to bottom, var(--border) 50%, transparent 50%);
+    background-size: 1px 4px;
+    background-repeat: repeat-y;
+  }
+  .eyebrow { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--muted-foreground); }
+  .h-section { font-size: clamp(28px, 3.1vw, 40px); line-height: 1.15; font-weight: 500; letter-spacing: -0.02em; color: oklch(14.5% 0 0); }
+}
