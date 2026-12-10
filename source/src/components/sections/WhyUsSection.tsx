@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { whyUs } from "@/content/maritime";
 import { asset, cn } from "@/lib/utils";
 import { ParticleCanvas } from "@/particles/ParticleCanvas";
@@ -19,33 +19,67 @@ function useMedia(query: string) {
 }
 
 /**
- * True once `share` of the element is on screen. For an element taller than the screen,
- * it means that share of the screen is filled by it.
+ * Autoplay zone: on once the headline's top reaches 80% of the screen height, and stays on until the
+ * section has nearly scrolled off the top. Off while the section is below the fold or the tab is hidden,
+ * so the slides never advance before the visitor gets there.
  */
-function useInView(ref: React.RefObject<HTMLElement | null>, share: number, watchKey: unknown) {
-  const [inView, setInView] = useState(false);
+function useAutoplayZone(headRef: React.RefObject<HTMLElement | null>, sectionRef: React.RefObject<HTMLElement | null>) {
+  const [on, setOn] = useState(false);
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const io = new IntersectionObserver(
-      ([e]) => {
-        const viewH = e.rootBounds?.height ?? window.innerHeight;
-        const need = Math.min(e.boundingClientRect.height, viewH) * share;
-        setInView(e.isIntersecting && e.intersectionRect.height >= need - 1);
-      },
-      { threshold: Array.from({ length: 41 }, (_, i) => i / 40) },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [ref, share, watchKey]);
-  return inView;
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const h = headRef.current?.getBoundingClientRect();
+      const s = sectionRef.current?.getBoundingClientRect();
+      if (!h || !s) return;
+      const vh = window.innerHeight;
+      setOn(!document.hidden && h.top <= vh * 0.8 && s.bottom >= vh * 0.2);
+    };
+    const queue = () => { if (!raf) raf = requestAnimationFrame(check); };
+    check();
+    window.addEventListener("scroll", queue, { passive: true });
+    window.addEventListener("resize", queue);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", queue);
+      window.removeEventListener("resize", queue);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [headRef, sectionRef]);
+  return on;
+}
+
+/**
+ * Tallest item's points, so the open item always takes the same height: the list (and the page
+ * below it) never jumps when the slides change.
+ */
+function useTallestPoints(listRefs: React.RefObject<(HTMLUListElement | null)[]>) {
+  const [h, setH] = useState(0);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const heights = (listRefs.current ?? []).map((ul) => {
+        const lis = ul ? ul.querySelectorAll("li") : [];
+        if (!ul || !lis.length) return 0;
+        const pad = parseFloat(getComputedStyle(ul).paddingBottom) || 0;
+        return lis[lis.length - 1].getBoundingClientRect().bottom - lis[0].getBoundingClientRect().top + pad;
+      });
+      setH(Math.ceil(Math.max(0, ...heights)));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    (listRefs.current ?? []).forEach((ul) => ul && ro.observe(ul));
+    document.fonts?.ready.then(measure);
+    return () => ro.disconnect();
+  }, [listRefs]);
+  return h;
 }
 
 /**
  * Why Us switcher (Mercury "Get started fast" pattern):
- * auto-advances every 6s once half of the switcher is on screen (the illustration on desktop,
- * the list on mobile — not the section's padding), pauses on hover/focus or when
- * scrolled away, click or arrow keys to switch, images crossfade (~400ms).
+ * auto-advances every 6s once the headline is 80% up the screen (never off screen, so visitors
+ * always arrive on the first item). The timer line runs along the divider above the open item.
+ * Click or arrow keys to switch (the timer restarts from that item); keyboard focus pauses it.
  * Desktop: one illustration panel beside the list. Mobile: each item's illustration sits inside it.
  * Each illustration's dots move away from the pointer.
  */
@@ -53,12 +87,15 @@ export function WhyUsSection() {
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
   const [progress, setProgress] = useState(0);
+  const sectionRef = useRef<HTMLDivElement>(null);
+  const headRef = useRef<HTMLHeadingElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const listRef = useRef<HTMLDivElement>(null);
+  const pointsRefs = useRef<(HTMLUListElement | null)[]>([]);
   const desktop = useMedia(DESKTOP);
-  const inView = useInView(desktop ? panelRef : listRef, 0.5, desktop);
+  const inZone = useAutoplayZone(headRef, sectionRef);
+  const tallest = useTallestPoints(pointsRefs);
   const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  const running = inView && !paused && !reduced;
+  const running = inZone && !paused && !reduced;
 
   // progress + auto-advance (only while running; progress is kept when it stops)
   useEffect(() => {
@@ -89,26 +126,28 @@ export function WhyUsSection() {
   return (
     <section id="why-us" className="bg-background">
       <div
+        ref={sectionRef}
         className="wrap page-x grid gap-10 py-16 lg:grid-cols-[520px_minmax(0,600px)] lg:justify-between lg:py-[120px]"
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
-        onFocus={() => setPaused(true)}
+        // keyboard users get time to read; mouse and touch don't pause it
+        onFocus={(e) => { if (e.target.matches(":focus-visible")) setPaused(true); }}
         onBlur={() => setPaused(false)}
       >
         <div className="flex flex-col">
           <p className="eyebrow">{whyUs.eyebrow}</p>
-          <h2 className="h-section mt-4 max-w-[520px]">{whyUs.title}</h2>
+          <h2 ref={headRef} className="h-section mt-4 max-w-[520px]">{whyUs.title}</h2>
 
-          <div ref={listRef} className="mt-10 lg:mt-auto">
-            {/* progress track */}
-            <div className="relative h-px bg-border" aria-hidden>
-              <div className="absolute inset-y-[-0.5px] left-0 h-[2px] bg-[#0a0a0a]" style={{ width: `${(reduced ? 1 : progress) * 100}%` }} />
-            </div>
+          <div className="mt-10 lg:mt-auto lg:pt-10">
             <div role="tablist" aria-orientation="vertical" aria-label="Why us" onKeyDown={onKey}>
               {whyUs.items.map((it, i) => {
                 const on = i === active;
                 return (
-                  <div key={it.title} className={cn(i > 0 && "border-t border-border")}>
+                  <div key={it.title}>
+                    {/* divider above each item; on the open item it doubles as the timer line */}
+                    <div className="relative h-px bg-border" aria-hidden>
+                      {on && (
+                        <div className="absolute inset-y-[-0.5px] left-0 h-[2px] bg-[#0a0a0a]" style={{ width: `${(reduced ? 1 : progress) * 100}%` }} />
+                      )}
+                    </div>
                     <button
                       role="tab"
                       id={`why-tab-${i}`}
@@ -128,7 +167,11 @@ export function WhyUsSection() {
                       className={cn("grid transition-[grid-template-rows,opacity] duration-400 ease-out", on ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")}
                     >
                       <div className="overflow-hidden">
-                        <ul className="flex flex-col gap-2 pb-6 pl-5">
+                        <ul
+                          ref={(el) => { pointsRefs.current[i] = el; }}
+                          className="flex flex-col gap-2 pb-6 pl-5"
+                          style={on && tallest ? { minHeight: tallest } : undefined}
+                        >
                           {it.points.map((p) => (
                             <li key={p} className="text-[16px] leading-6 text-muted-foreground">{p}</li>
                           ))}
