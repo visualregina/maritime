@@ -102,7 +102,8 @@ def full_suite():
 
 # ---------------------------------------------------------------- Fair dealing: form bars
 # The confirmation pill sits in front of the paper: capsule in source px (2x).
-PILL = (636, 904, 1027, 1015)
+PILL = (635, 904, 1027, 1015)
+PILL_EDGE_RGBA = np.array([237, 237, 237, 255], np.float32)  # its 1px outline
 
 
 def in_pill(x, y, pad=0.0):
@@ -146,12 +147,12 @@ def fair_dealing():
             continue
         full = np.zeros_like(solid)
         full[ys, xs] = True
-        on_pill = in_pill(cx, cy)  # the pill's own lines; everything else is paper behind it
+        on_pill = in_pill(cx, cy, -20)  # the pill's own lines; everything else is paper behind it
         soft = ndi.binary_dilation(full, iterations=3) & (ink > 6)
         grow = ndi.binary_dilation(full, iterations=5)
-        if not on_pill:
-            soft &= ~pill_mask  # the pill covers paper dots
-            grow &= ~pill_mask  # and keeps its own edge untouched
+        if not on_pill and (grow & pill_mask).any():
+            soft &= ~pill_mask  # the pill covers paper dots (the art showed this line through the frosted pill)
+            grow = ndi.binary_dilation(full, iterations=10)  # also catch its tips around the pill's curved edge
         erase_mask |= grow
         peak = np.percentile(ink[full], 90)
         if peak > 170:
@@ -181,7 +182,15 @@ def fair_dealing():
                     a_ = lvl[1]
                 j = 0.1 * K
                 dots.append(((px + rng.normal(0, j)) / K, (py + rng.normal(0, j)) / K, size + rng.random() * 0.15, a_))
-    base = erase(im, erase_mask, 4)
+    base = erase(im, erase_mask, 4).astype(np.float32)
+    # redraw the pill's outline where an erased line crossed it (anti-aliased, 1px)
+    x0, y0, x1, y1 = PILL
+    r, cyp = (y1 - y0) / 2, (y0 + y1) / 2
+    for y, x in zip(*np.nonzero(erase_mask)):
+        cxp = min(max(x, x0 + r), x1 - r)
+        w = 1 - abs(np.hypot(x - cxp, y - cyp) - r)
+        if w > 0:
+            base[y, x] = base[y, x] * (1 - w) + PILL_EDGE_RGBA * w
     return base, dots
 
 
