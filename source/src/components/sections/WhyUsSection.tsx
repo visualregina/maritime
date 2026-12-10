@@ -19,10 +19,10 @@ function useMedia(query: string) {
 }
 
 /**
- * True once ~80% of the element is on screen. For an element taller than the screen,
- * "80%" means 80% of the screen is filled by it.
+ * True once `share` of the element is on screen. For an element taller than the screen,
+ * it means that share of the screen is filled by it.
  */
-function useMostlyInView(ref: React.RefObject<HTMLElement | null>, share = 0.8) {
+function useInView(ref: React.RefObject<HTMLElement | null>, share: number, watchKey: unknown) {
   const [inView, setInView] = useState(false);
   useEffect(() => {
     const el = ref.current;
@@ -37,13 +37,14 @@ function useMostlyInView(ref: React.RefObject<HTMLElement | null>, share = 0.8) 
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [ref, share]);
+  }, [ref, share, watchKey]);
   return inView;
 }
 
 /**
  * Why Us switcher (Mercury "Get started fast" pattern):
- * auto-advances every 6s once ~80% of the section is on screen, pauses on hover/focus or when
+ * auto-advances every 6s once half of the switcher is on screen (the illustration on desktop,
+ * the list on mobile — not the section's padding), pauses on hover/focus or when
  * scrolled away, click or arrow keys to switch, images crossfade (~400ms).
  * Desktop: one illustration panel beside the list. Mobile: each item's illustration sits inside it.
  * Each illustration's dots move away from the pointer.
@@ -52,10 +53,10 @@ export function WhyUsSection() {
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
   const [progress, setProgress] = useState(0);
-  const sectionRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const desktop = useMedia(DESKTOP);
-  const inView = useMostlyInView(sectionRef);
+  const inView = useInView(desktop ? panelRef : listRef, 0.5, desktop);
   const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const running = inView && !paused && !reduced;
 
@@ -88,7 +89,6 @@ export function WhyUsSection() {
   return (
     <section id="why-us" className="bg-background">
       <div
-        ref={sectionRef}
         className="wrap page-x grid gap-10 py-16 lg:grid-cols-[520px_minmax(0,600px)] lg:justify-between lg:py-[120px]"
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
@@ -99,7 +99,7 @@ export function WhyUsSection() {
           <p className="eyebrow">{whyUs.eyebrow}</p>
           <h2 className="h-section mt-4 max-w-[520px]">{whyUs.title}</h2>
 
-          <div className="mt-10 lg:mt-auto">
+          <div ref={listRef} className="mt-10 lg:mt-auto">
             {/* progress track */}
             <div className="relative h-px bg-border" aria-hidden>
               <div className="absolute inset-y-[-0.5px] left-0 h-[2px] bg-[#0a0a0a]" style={{ width: `${(reduced ? 1 : progress) * 100}%` }} />

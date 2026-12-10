@@ -103,7 +103,7 @@ def full_suite():
 # ---------------------------------------------------------------- Fair dealing: form bars
 # The confirmation pill sits in front of the paper: capsule in source px (2x).
 PILL = (635, 904, 1027, 1015)
-PILL_EDGE_RGBA = np.array([237, 237, 237, 255], np.float32)  # its 1px outline
+PILL_REF_X = 772  # a clean column of the pill's top edge, over the paper
 
 
 def in_pill(x, y, pad=0.0):
@@ -121,6 +121,7 @@ def fair_dealing():
     solid = ndi.binary_opening(ink > 10, structure=np.ones((5, 5)))  # drops grid lines, dotted rules, card edges
     lab, n = ndi.label(solid)
     dots, erase_mask = [], np.zeros_like(solid)
+    under_pill = np.zeros_like(solid)  # erased paper lines that the pill covers
     yy, xx = np.mgrid[0 : solid.shape[0], 0 : solid.shape[1]]
     pill_area = np.vectorize(lambda x, y: in_pill(x, y, 3))(xx[850:1070, 580:1080], yy[850:1070, 580:1080])
     pill_mask = np.zeros_like(solid)
@@ -153,6 +154,7 @@ def fair_dealing():
         if not on_pill and (grow & pill_mask).any():
             soft &= ~pill_mask  # the pill covers paper dots (the art showed this line through the frosted pill)
             grow = ndi.binary_dilation(full, iterations=10)  # also catch its tips around the pill's curved edge
+            under_pill |= grow
         erase_mask |= grow
         peak = np.percentile(ink[full], 90)
         if peak > 170:
@@ -183,14 +185,19 @@ def fair_dealing():
                 j = 0.1 * K
                 dots.append(((px + rng.normal(0, j)) / K, (py + rng.normal(0, j)) / K, size + rng.random() * 0.15, a_))
     base = erase(im, erase_mask, 4).astype(np.float32)
-    # redraw the pill's outline where an erased line crossed it (anti-aliased, 1px)
+    # Rebuild the pill's edge where an erased line crossed it: copy a clean slice of the same edge
+    # (column PILL_REF_X, also over the paper) by depth from the pill's outline, so the outline and
+    # its soft inner shading continue unbroken around the curve.
     x0, y0, x1, y1 = PILL
     r, cyp = (y1 - y0) / 2, (y0 + y1) / 2
-    for y, x in zip(*np.nonzero(erase_mask)):
+    ref = im[:, PILL_REF_X].astype(np.float32)
+    for y, x in zip(*np.nonzero(under_pill)):
         cxp = min(max(x, x0 + r), x1 - r)
-        w = 1 - abs(np.hypot(x - cxp, y - cyp) - r)
-        if w > 0:
-            base[y, x] = base[y, x] * (1 - w) + PILL_EDGE_RGBA * w
+        depth = r - np.hypot(x - cxp, y - cyp)  # 0 on the outline, > 0 inside the pill
+        if -12 <= depth <= 30:  # the reference column is clean down to the pill's own lines
+            t = y0 + depth
+            i = int(np.floor(t)); f = t - i
+            base[y, x] = ref[i] * (1 - f) + ref[i + 1] * f
     return base, dots
 
 
