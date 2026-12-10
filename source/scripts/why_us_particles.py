@@ -101,6 +101,18 @@ def full_suite():
 
 
 # ---------------------------------------------------------------- Fair dealing: form bars
+# The confirmation pill sits in front of the paper: capsule in source px (2x).
+PILL = (636, 904, 1027, 1015)
+
+
+def in_pill(x, y, pad=0.0):
+    x0, y0, x1, y1 = PILL
+    r = (y1 - y0) / 2
+    cy = (y0 + y1) / 2
+    cx = min(max(x, x0 + r), x1 - r)
+    return (x - cx) ** 2 + (y - cy) ** 2 <= (r + pad) ** 2
+
+
 def fair_dealing():
     im, a, lum, W = load("fair-dealing")
     bg = ndi.grey_closing(W, size=(71, 71))  # wider than the avatar / check circles, so they read as solid shapes
@@ -108,6 +120,10 @@ def fair_dealing():
     solid = ndi.binary_opening(ink > 10, structure=np.ones((5, 5)))  # drops grid lines, dotted rules, card edges
     lab, n = ndi.label(solid)
     dots, erase_mask = [], np.zeros_like(solid)
+    yy, xx = np.mgrid[0 : solid.shape[0], 0 : solid.shape[1]]
+    pill_area = np.vectorize(lambda x, y: in_pill(x, y, 3))(xx[850:1070, 580:1080], yy[850:1070, 580:1080])
+    pill_mask = np.zeros_like(solid)
+    pill_mask[850:1070, 580:1080] = pill_area
     for i, o in enumerate(ndi.find_objects(lab)):
         comp = lab[o] == i + 1
         ys, xs = np.nonzero(comp)
@@ -130,8 +146,13 @@ def fair_dealing():
             continue
         full = np.zeros_like(solid)
         full[ys, xs] = True
+        on_pill = in_pill(cx, cy)  # the pill's own lines; everything else is paper behind it
         soft = ndi.binary_dilation(full, iterations=3) & (ink > 6)
-        erase_mask |= ndi.binary_dilation(full, iterations=5)
+        grow = ndi.binary_dilation(full, iterations=5)
+        if not on_pill:
+            soft &= ~pill_mask  # the pill covers paper dots
+            grow &= ~pill_mask  # and keeps its own edge untouched
+        erase_mask |= grow
         peak = np.percentile(ink[full], 90)
         if peak > 170:
             lvl, keep, size = [0.85, 0.85, 0.62], 1.0, 1.4
