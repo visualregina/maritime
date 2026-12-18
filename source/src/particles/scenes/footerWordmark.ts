@@ -56,9 +56,9 @@ export function buildFooterWordmark(w: number, h: number, color: string): Scene 
     const x = ox + p.x * s;
     const y = oy + p.y * s;
     if (y > h + 2 || x < -4 || x > w + 4) continue;
-    // fade from 25% down the letters to the bottom (Figma progressive blur)
+    // top ~30% of the letters stays crisp, then fades toward the bottom (Figma progressive blur)
     const t = p.y / WORDMARK.h;
-    const fade = t <= 0.25 ? 1 : Math.max(0, 1 - 0.85 * Math.pow((t - 0.25) / 0.75, 1.1));
+    const fade = t <= 0.3 ? 1 : Math.max(0, 1 - 0.85 * Math.pow((t - 0.3) / 0.7, 1.1));
     const sparkle = 0.75 + rnd() * 0.5;
     const a = Math.round(Math.min(1, 0.26 * fade * sparkle) * 20) / 20; // few opacity levels = fast drawing
     if (a <= 0) continue;

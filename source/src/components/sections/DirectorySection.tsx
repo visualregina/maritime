@@ -65,7 +65,7 @@ export function DirectorySection({ id, eyebrow, title, description, items, tone 
                   alt={it.headline}
                   loading="lazy"
                   onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
-                  className="h-auto max-h-[72px] w-auto max-w-full object-contain mix-blend-multiply grayscale sm:max-h-[88px] sm:max-w-[min(140px,100%)]"
+                  className="h-auto max-h-[72px] w-auto max-w-full object-contain mix-blend-multiply sm:max-h-[88px] sm:max-w-[min(140px,100%)]"
                 />
               </div>
               <div className="mt-6">

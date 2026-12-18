@@ -75,8 +75,8 @@ export function SiteFooter() {
         <ParticleCanvas build={build} buildKey={dotColor} targetRef={wordmarkRef} className="absolute inset-0 h-full w-full" />
         {/* soft blur on the lower part, like the Figma progressive layer blur */}
         <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[72%] backdrop-blur-[5px]"
-          style={{ maskImage: "linear-gradient(to bottom, transparent, #000 80%)", WebkitMaskImage: "linear-gradient(to bottom, transparent, #000 80%)" }}
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] backdrop-blur-[5px]"
+          style={{ maskImage: "linear-gradient(to bottom, transparent, #000 75%)", WebkitMaskImage: "linear-gradient(to bottom, transparent, #000 75%)" }}
         />
       </div>
 
