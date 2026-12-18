@@ -21,7 +21,7 @@ npm run typecheck
 | Hero art — perspective grid, floor dots, particle cargo ship, cursor field | **New** | `src/particles/scenes/hero.ts`, `src/components/sections/Hero.tsx` |
 | Corporate Enquiry — frosted glass card | Restyled (same field names as live) | `src/components/sections/EnquiryForm.tsx` |
 | Certifications + Partners — dotted edge-to-edge grid | **New layout** (same CMS data) | `src/components/sections/DirectorySection.tsx` |
-| Services — tags switch the recommended service | Restyled (same CMS data) | `src/components/sections/ServicesSection.tsx` |
+| Services — Figma "Our services - op 2": intro + tags left, recommended-service card right; tags switch the card | Restyled (same CMS data) | `src/components/sections/ServicesSection.tsx` |
 | Why Us — auto-advancing switcher + interactive illustrations | **New** | `src/components/sections/WhyUsSection.tsx`, `src/particles/scenes/whyUs.ts` |
 | For Crew — FAQ | Existing design (kept on purpose) | `src/components/sections/ForCrewSection.tsx` |
 | Banner, header, floating ops bar | Existing, copy updated ("Clinics" → "Why Us") | `src/components/site/*` |
