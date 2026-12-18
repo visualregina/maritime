@@ -163,22 +163,36 @@ export const opsBar = {
   cta: { label: "Corporate Enquiry", href: "#enquiry" },
 };
 
+/**
+ * Footer (Figma Option A). Every value comes from the clinic's Location record in the CMS:
+ * description, opening hours (label + value rows), phone, WhatsApp and enquiry emails (label + email).
+ * No address or clinic switcher — HQ asked for clinic locations to stay off the Maritime site.
+ */
 export const footer = {
-  company: ["The Maritime & Occupational Clinic Pte Ltd", "UEN/GST: 202688877H"],
-  tagline: ["24/7 Maritime & Occupational", "medical care in Singapore"],
-  ports: "Clinics near both of Singapore's main ports. Call or write in for the nearest one.",
-  // Hours from the live maritimeclinic.sg footer (the Figma footer still shows Family Clinic hours).
-  hours: [
-    { day: "Mon – Fri", time: "8:00am – 5:00pm" },
-    { day: "24/7", time: "After-hours support" },
-  ],
-  services: ["Maritime medical service", "Statutory & flag-state examinations", "Out-of-office attendance", "Ground transport", "Vaccinations"],
-  companyLinks: [
-    { label: "Statutory & flag exams", href: "#certifications" },
-    { label: "For crew", href: "#for-crew" },
-    { label: "About & team", href: "#about" },
-    { label: "Partners", href: "#partners" },
-  ],
+  description: "Neighborhood general practice, dental and maritime medicine across 2 Singapore locations.",
+  columns: [
+    {
+      heading: "Opening hours",
+      rows: [
+        { label: "Monday - Friday", value: "8:00 AM - 5:00 PM" },
+        { label: "24/7", value: "After Hours Support" },
+      ],
+    },
+    {
+      heading: "Contact",
+      rows: [
+        { label: "Phone", value: "+6597886689", href: contact.phoneHref },
+        { label: "WhatsApp", value: "+6597886689", href: contact.whatsapp },
+      ],
+    },
+    {
+      heading: "Enquiries",
+      rows: [
+        { label: "Operational Enquiries", value: contact.operationsEmail, href: `mailto:${contact.operationsEmail}` },
+        { label: "Commercial Enquiries", value: contact.commercialEmail, href: `mailto:${contact.commercialEmail}` },
+      ],
+    },
+  ] as { heading: string; rows: { label: string; value: string; href?: string }[] }[],
   legal: [
     { label: "Privacy Policy", href: "/privacy-policy" },
     { label: "Terms & Conditions", href: "/terms-and-conditions" },

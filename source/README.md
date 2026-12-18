@@ -25,7 +25,7 @@ npm run typecheck
 | Why Us — auto-advancing switcher + interactive illustrations | **New** | `src/components/sections/WhyUsSection.tsx`, `src/particles/scenes/whyUs.ts` |
 | For Crew — FAQ | Existing design (kept on purpose) | `src/components/sections/ForCrewSection.tsx` |
 | Banner, header, floating ops bar | Existing, copy updated ("Clinics" → "Why Us") | `src/components/site/*` |
-| Footer — location column removed, "Company" column added | Restyled | `src/components/site/SiteFooter.tsx` |
+| Footer — Figma Option A: brand + Opening hours / Contact / Enquiries, dotted "Maritime Clinic" wordmark that scatters on hover (no address or clinic switcher) | New | `src/components/site/SiteFooter.tsx`, `src/particles/scenes/footerWordmark*.ts` |
 | Clinics / location map section | **Removed** (HQ: no locations on the Maritime site) | — |
 
 If your app already has header / footer / banner / ops-bar components, keep yours and only apply the copy changes. Everything under `src/particles/` is self-contained.
@@ -66,6 +66,7 @@ All content lives in `src/content/maritime.ts`. The types mirror the admin field
 
 ## To confirm before launch
 
-- Footer opening hours use the live site's ("Mon – Fri 8:00am – 5:00pm", "24/7 after-hours support"). The Figma footer still shows Family Clinic hours.
-- Footer UEN/GST number (`202688877H`) is from Figma — please confirm.
+- Footer values come from the clinic's Location record in the CMS (description, opening-hours rows, phone, WhatsApp, enquiry emails). The footer uses theme tokens, so it follows light/dark mode; `.dark` values are in `globals.css`, but this page has no theme toggle yet.
+- The footer wordmark dots are traced from the Figma outline paths (`footerWordmarkData.ts`, generated — re-export from Figma if the wordmark changes).
+- Footer description still says "across 2 Singapore locations" — confirm with HQ.
 - "About & Team" in the nav points to `#about`; link it to the real page.
